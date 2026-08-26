@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07111d"><title>Olho de Deus</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06101b;color:#eef6ff;font:14px Arial,sans-serif}header{padding:14px 15px;background:#081523;border-bottom:1px solid #20364d;position:sticky;top:0;z-index:5}h1{font-size:19px;margin:0}.sub{font-size:10px;color:#8da3bb;margin-top:4px}
+main{max-width:850px;margin:auto;padding:10px}.card{background:#0b1827;border:1px solid #20364d;border-radius:15px;padding:12px;margin:9px 0}.row{display:flex;gap:7px;flex-wrap:wrap}button,select,input{border:1px solid #29445e;background:#10263b;color:#fff;border-radius:9px;padding:10px}button{font-weight:700}button.primary{background:#096f9c}button.green{background:#166534}button.red{background:#991b1b}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.metric{background:#081321;border:1px solid #182e45;border-radius:10px;padding:9px}.metric span{display:block;color:#8da3bb;font-size:9px}.metric b{display:block;margin-top:4px;font-size:12px}
+#chart{width:100%;height:330px;background:#050b12;border-radius:11px;border:1px solid #1c334a}video{width:100%;height:270px;object-fit:cover;background:#02070c;border-radius:11px}#preview{display:none;width:100%;height:270px;object-fit:cover;border-radius:11px}
+.signal{text-align:center;padding:16px;background:#071321;border:1px solid #20364d;border-radius:14px}.signal strong{font-size:26px;display:block;margin:4px}.meter{height:9px;background:#172a3e;border-radius:9px;overflow:hidden;margin:9px 0}.meter i{height:100%;display:block;width:50%}.tiny{font-size:10px;color:#8da3bb;line-height:1.45}.good{color:#4ade80}.bad{color:#f87171}.warn{color:#facc15}table{width:100%;border-collapse:collapse;font-size:10px}td,th{padding:7px;border-bottom:1px solid #1a2f45;text-align:left}
+#history{max-height:200px;overflow:auto}
+</style>
+</head>
+<body>
+<header><h1>👁️ Olho de Deus</h1><div class="sub">Binance WebSocket • M1 • EMA10 • SMA20 • Fractais • S/R • tendência</div></header>
+<main>
+<div class="card">
+<div class="row">
+<select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option></select>
+<select id="tf"><option value="1m">1 minuto</option><option value="5m">5 minutos</option><option value="15m">15 minutos</option></select>
+<button class="primary" id="connect">🌐 Conectar</button><button id="disconnect">⏹ Parar</button>
+</div>
+<div id="status" class="tiny" style="margin-top:7px">Desligado.</div>
+</div>
+
+<div class="card">
+<h3>🕯️ Gráfico em tempo real</h3>
+<canvas id="chart"></canvas>
+<div class="tiny">As velas, EMA10 e SMA20 são desenhadas a partir dos dados públicos da Binance. O gráfico atualiza quando a Binance envia uma nova atualização.</div>
+</div>
+
+<div class="card">
+<h3>🎯 Sinal</h3>
+<div class="signal"><span class="tiny">DECISÃO TÉCNICA</span><strong id="signal">⚪ AGUARDAR</strong><div id="conf">Confiança técnica: —</div><div class="meter"><i id="meter"></i></div><div class="tiny">A pontuação é uma força relativa das regras, não uma probabilidade garantida.</div></div>
+<div class="grid" style="margin-top:8px">
+<div class="metric"><span>Tendência</span><b id="trend">—</b></div><div class="metric"><span>EMA 10</span><b id="ema">—</b></div>
+<div class="metric"><span>SMA 20</span><b id="sma">—</b></div><div class="metric"><span>Fractal</span><b id="fractal">—</b></div>
+<div class="metric"><span>Suporte</span><b id="support">—</b></div><div class="metric"><span>Resistência</span><b id="resistance">—</b></div>
+</div>
+</div>
+
+<div class="card">
+<h3>📷 QUOTEX — apontar e analisar</h3>
+<video id="video" autoplay muted playsinline></video><img id="preview">
+<div class="row" style="margin-top:7px">
+<button class="primary" id="camera">📷 Abrir câmera</button>
+<button class="green" id="autoCam">⚡ Análise automática</button>
+<button class="red" id="stopCam">⏹ Parar</button>
+<button id="upload">🖼️ Carregar</button><input id="file" type="file" accept="image/*" capture="environment" hidden>
+</div>
+<div class="grid" style="margin-top:8px">
+<div class="metric"><span>Modo</span><b>QUOTEX / CÂMERA</b></div>
+<div class="metric"><span>Timeframe</span><b>M1</b></div>
+<div class="metric"><span>Velas detectadas</span><b id="visionCandles">—</b></div>
+<div class="metric"><span>Qualidade</span><b id="visionQuality">—</b></div>
+</div>
+<div id="camStatus" class="tiny" style="margin-top:6px">Aponte para o gráfico da Quotex no outro telefone e mantenha o gráfico inteiro visível.</div>
+</div>
+
+<div class="card">
+<h3>🔊 Alertas e histórico</h3>
+<div class="row"><button id="sound">🔊 Som: ON</button><button id="clear">🗑️ Limpar histórico</button></div>
+<div id="history" style="margin-top:8px"></div>
+</div>
+<div class="card">
+<h3>🧠 Leitura visual</h3>
+<div id="visionResult" class="tiny">Nenhuma leitura visual ainda.</div>
+<div class="tiny" style="margin-top:7px">A câmera estima as velas pela imagem. Para melhorar: use boa luz, sem reflexos, mantenha o telefone estável e mostre apenas a área do gráfico. A leitura visual não garante o resultado da próxima vela.</div>
+</div>
+</main>
+
+<script>
+const $=x=>document.getElementById(x), cvs=$('chart'),ctx=cvs.getContext('2d');let candles=[],ws=null,cam=null,lastAlert='',soundOn=true;
+function sma(a,n){return a.length<n?null:a.slice(-n).reduce((x,y)=>x+y,0)/n}
+function ema(a,n){if(a.length<n)return null;let e=a.slice(0,n).reduce((x,y)=>x+y,0)/n,k=2/(n+1);for(let i=n;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
+function fractal(c){if(c.length<5)return'—';let i=c.length-3,t=c[i].h,l=c[i].l;return t>c[i-2].h&&t>c[i-1].h&&t>c[i+1].h&&t>c[i+2].h?'TOPO':l<c[i-2].l&&l<c[i-1].l&&l<c[i+1].l&&l<c[i+2].l?'FUNDO':'NEUTRO'}
+function calc(){
+ if(candles.length<20)return;
+ let a=candles.map(x=>x.c),e=ema(a,10),s=sma(a,20),f=fractal(candles),last=candles.at(-1),prev=candles.at(-2),z=candles.slice(-20),sup=Math.min(...z.map(x=>x.l)),res=Math.max(...z.map(x=>x.h));
+ let bull=0,bear=0;
+ if(e>s)bull+=30;else bear+=30;if(last.c>e)bull+=15;else bear+=15;if(last.c>prev.c)bull+=15;else bear+=15;
+ if(f==='FUNDO')bull+=20;if(f==='TOPO')bear+=20;
+ if(last.c-sup<res-last.c)bull+=10;else bear+=10;
+ let score=Math.round(50+(bull-bear)/2),sig=score>=65?'🟢 CALL':score<=35?'🔴 PUT':'⚪ AGUARDAR';
+ $('signal').textContent=sig;$('conf').textContent='Força técnica: '+score+'/100';$('meter').style.width=score+'%';$('meter').style.background=sig.includes('CALL')?'#22c55e':sig.includes('PUT')?'#ef4444':'#facc15';
+ $('trend').textContent=e>s?'ALTA':'BAIXA';$('ema').textContent=e.toFixed(4);$('sma').textContent=s.toFixed(4);$('fractal').textContent=f;$('support').textContent=sup.toFixed(4);$('resistance').textContent=res.toFixed(4);
+ if(sig!==lastAlert&&sig!=='⚪ AGUARDAR'){alertTone();addHistory(sig,score);lastAlert=sig}
+}
+function resize(){let d=devicePixelRatio||1,r=cvs.getBoundingClientRect();cvs.width=r.width*d;cvs.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+function draw(){
+ let W=cvs.clientWidth,H=cvs.clientHeight;ctx.clearRect(0,0,W,H);if(!candles.length)return;
+ let data=candles.slice(-60),lo=Math.min(...data.map(x=>x.l)),hi=Math.max(...data.map(x=>x.h)),pad=20,scale=(H-pad*2)/(hi-lo||1),step=(W-pad*2)/data.length;
+ ctx.strokeStyle='#12263a';ctx.lineWidth=1;for(let i=0;i<6;i++){let y=pad+i*(H-2*pad)/5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ data.forEach((c,i)=>{let x=pad+i*step+step/2,y=o=>pad+(hi-o)*scale;ctx.strokeStyle=c.c>=c.o?'#22c55e':'#ef4444';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(c.h));ctx.lineTo(x,y(c.l));ctx.stroke();let top=y(Math.max(c.o,c.c)),bot=y(Math.min(c.o,c.c));ctx.fillRect(x-step*.28,top,step*.56,Math.max(2,bot-top))});
+ let a=data.map(x=>x.c);function line(n,stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.beginPath();let started=false;a.forEach((_,i)=>{let full=candles.slice(-60,i+1).map(x=>x.c),v=n===10?ema(full,10):sma(full,20);if(v===null)return;let x=pad+i*step+step/2;let yy=pad+(hi-v)*scale;if(!started){ctx.moveTo(x,yy);started=true}else ctx.lineTo(x,yy)});ctx.stroke()}line(10,'#38bdf8');line(20,'#f59e0b');
+}
+async function connect(){
+ if(ws)ws.close();candles=[];
+ let sym=$('symbol').value.toLowerCase(),tf=$('tf').value;
+ $('status').textContent='A carregar histórico...';
+ try{
+  let r=await fetch('https://api.binance.com/api/v3/klines?symbol='+sym.toUpperCase()+'&interval='+tf+'&limit=100');let k=await r.json();
+  if(!Array.isArray(k))throw Error('Dados inválidos');
+  candles=k.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));draw();calc();
+  ws=new WebSocket('wss://stream.binance.com:9443/ws/'+sym+'@kline_'+tf);
+  ws.onopen=()=>{$('status').textContent='🟢 Conectado à Binance — '+sym.toUpperCase()+' '+tf};
+  ws.onmessage=e=>{let x=JSON.parse(e.data).k,cur={t:x.t,o:+x.o,h:+x.h,l:+x.l,c:+x.c};if(candles.length&&candles.at(-1).t===cur.t)candles[candles.length-1]=cur;else candles.push(cur);if(candles.length>120)candles.shift();draw();calc()};
+  ws.onclose=()=>{$('status').textContent='🔴 Conexão encerrada.'};ws.onerror=()=>{$('status').textContent='Erro de conexão com a Binance.'}
+ }catch(e){$('status').textContent='Não foi possível obter dados da Binance: '+e.message}
+}
+$('connect').onclick=connect;$('disconnect').onclick=()=>{if(ws)ws.close();ws=null;$('status').textContent='Parado.'};window.onresize=resize;
+function alertTone(){if(!soundOn)return;try{let A=window.AudioContext||window.webkitAudioContext,a=new A,o=a.createOscillator,g=a.createGain;o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.22)}catch(e){}}
+function addHistory(sig,score){let arr=JSON.parse(localStorage.getItem('cva_rt')||'[]');arr.push({t:new Date().toLocaleTimeString('pt-PT'),s:$('symbol').value,signal:sig,score});arr=arr.slice(-50);localStorage.setItem('cva_rt',JSON.stringify(arr));renderHistory()}
+function renderHistory(){let arr=JSON.parse(localStorage.getItem('cva_rt')||'[]');$('history').innerHTML=arr.slice().reverse().map(x=>'<div class="tiny">['+x.t+'] <b>'+x.s+'</b> — '+x.signal+' — '+x.score+'/100</div>').join('')||'Sem sinais ainda.'}
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent='🔊 Som: '+(soundOn?'ON':'OFF')};
+$('clear').onclick=()=>{localStorage.removeItem('cva_rt');renderHistory()};
+$('camera').onclick=async()=>{try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('video').srcObject=cam;$('camStatus').textContent='🟢 Câmera ativa.'}catch(e){$('camStatus').textContent='Erro: '+e.message}};
+$('stopCam').onclick=()=>{if(cam)cam.getTracks().forEach(t=>t.stop());cam=null;$('video').srcObject=null};
+$('upload').onclick=()=>$('file').click();$('file').onchange=e=>{let f=e.target.files[0];if(f){$('preview').src=URL.createObjectURL(f);$('preview').style.display='block';$('video').style.display='none'}};
+$('read').onclick=()=>{$('camStatus').textContent='Leitura visual ativada. Para sinais técnicos precisos, a fonte Binance deve estar conectada ao ativo.';calc()};
+
+let visionTimer=null, visionCanvas=document.createElement('canvas'), visionCtx=visionCanvas.getContext('2d');
+
+function visionAnalyze(){
+  const v=$('video');
+  if(!cam || !v.videoWidth || !v.videoHeight){
+    $('camStatus').textContent='Abra a câmera primeiro.';
+    return;
+  }
+  visionCanvas.width=Math.min(960,v.videoWidth);
+  visionCanvas.height=Math.round(v.videoHeight*(visionCanvas.width/v.videoWidth));
+  visionCtx.drawImage(v,0,0,visionCanvas.width,visionCanvas.height);
+  const W=visionCanvas.width,H=visionCanvas.height;
+  const img=visionCtx.getImageData(0,0,W,H),d=img.data;
+
+  // Ignore the outer UI/price labels and inspect the central chart area.
+  const x0=Math.floor(W*.06), x1=Math.floor(W*.94);
+  const y0=Math.floor(H*.08), y1=Math.floor(H*.88);
+  const cols=[];
+  const stepX=Math.max(2,Math.floor(W/240));
+
+  for(let x=x0;x<x1;x+=stepX){
+    let green=0,red=0,bright=0;
+    for(let y=y0;y<y1;y+=3){
+      const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2];
+      if(g>r*1.12 && g>b*1.05 && g>70) green++;
+      if(r>g*1.12 && r>b*1.05 && r>70) red++;
+      if(r+g+b>600) bright++;
+    }
+    const score=green+red;
+    if(score>=3) cols.push({x,green,red,score});
+  }
+
+  // Merge adjacent active x-columns into candle candidates.
+  const groups=[];
+  for(const c of cols){
+    const last=groups.at(-1);
+    if(!last || c.x-last.end>stepX*2.5) groups.push({start:c.x,end:c.x,green:c.green,red:c.red});
+    else {last.end=c.x;last.green+=c.green;last.red+=c.red;}
+  }
+  const filtered=groups.filter(g=>g.end-g.start>=Math.max(2,stepX*.35));
+  const candlesDetected=filtered.slice(-80);
+
+  if(candlesDetected.length<8){
+    $('visionCandles').textContent=candlesDetected.length;
+    $('visionQuality').textContent='BAIXA';
+    $('visionResult').textContent='Não consegui separar velas suficientes. Aproxime o gráfico e evite menus/indicadores cobrindo as velas.';
+    return;
+  }
+
+  // Estimate each candle close from the vertical center of the colored body.
+  const series=[];
+  for(const g of candlesDetected){
+    const x=Math.round((g.start+g.end)/2);
+    let ys=[];
+    for(let xx=g.start;xx<=g.end;xx+=Math.max(1,Math.floor(stepX/2))){
+      for(let y=y0;y<y1;y+=2){
+        const i=(y*W+xx)*4,r=d[i],gg=d[i+1],b=d[i+2];
+        if((gg>r*1.12&&gg>b*1.05&&gg>70)||(r>gg*1.12&&r>b*1.05&&r>70)) ys.push(y);
+      }
+    }
+    if(!ys.length) continue;
+    const minY=Math.min(...ys),maxY=Math.max(...ys),close=(minY+maxY)/2;
+    series.push({x,close,yHigh:minY,yLow:maxY,dir:g.green>=g.red?'bull':'bear'});
+  }
+
+  const n=series.length;
+  if(n<8)return;
+  const closes=series.map(s=>s.close);
+
+  // Pixel-space moving averages. Direction is inverted vertically: smaller y = higher price.
+  const sma20=closes.length>=20?closes.slice(-20).reduce((a,b)=>a+b,0)/20:null;
+  let ema10=null;
+  if(closes.length>=10){
+    ema10=closes.slice(0,10).reduce((a,b)=>a+b,0)/10;
+    const k=2/11;
+    for(let i=10;i<closes.length;i++)ema10=closes[i]*k+ema10*(1-k);
+  }
+  const last=closes.at(-1),prev=closes.at(-2);
+  let bull=0,bear=0;
+  if(ema10!==null){ if(last<ema10)bull+=25;else bear+=25; }
+  if(sma20!==null){ if(last<sma20)bull+=20;else bear+=20; }
+  if(last<prev)bull+=15;else bear+=15;
+  const recent=series.slice(-5), greenN=recent.filter(x=>x.dir==='bull').length, redN=recent.length-greenN;
+  if(greenN>redN)bull+=20; else if(redN>greenN)bear+=20;
+  const range=Math.max(...closes)-Math.min(...closes)||1;
+  const nearTop=(last-Math.min(...closes))/range>.78;
+  const nearBottom=(last-Math.min(...closes))/range<.22;
+  if(nearBottom)bull+=10;if(nearTop)bear+=10;
+
+  let score=Math.round(50+(bull-bear)/2);
+  score=Math.max(1,Math.min(99,score));
+  let sig=score>=65?'🟢 CALL':score<=35?'🔴 PUT':'⚪ AGUARDAR';
+  $('visionCandles').textContent=n;
+  $('visionQuality').textContent=n>=25?'ALTA':n>=12?'MÉDIA':'BAIXA';
+  $('visionResult').innerHTML='Imagem: <b>'+sig+'</b> • força visual <b>'+score+'/100</b> • velas verdes '+greenN+' / vermelhas '+redN+'.';
+
+  // Update the main signal card from camera mode.
+  $('signal').textContent=sig;
+  $('conf').textContent='Confiança técnica visual: '+score+'/100';
+  $('meter').style.width=score+'%';
+  $('meter').style.background=sig.includes('CALL')?'#22c55e':sig.includes('PUT')?'#ef4444':'#facc15';
+  $('trend').textContent=ema10!==null?(last<ema10?'ALTA':'BAIXA'):'—';
+  $('fractal').textContent=nearBottom?'FUNDO provável':nearTop?'TOPO provável':'NEUTRO';
+  $('camStatus').textContent='🟢 Análise visual automática ativa — '+new Date().toLocaleTimeString('pt-PT');
+
+  if(sig!==lastAlert && sig!=='⚪ AGUARDAR'){
+    alertTone(); addHistory(sig,score); lastAlert=sig;
+  }
+}
+
+$('autoCam').onclick=()=>{
+  if(!cam){alert('Abra a câmera primeiro.');return}
+  clearInterval(visionTimer);
+  visionTimer=setInterval(visionAnalyze,900);
+  visionAnalyze();
+};
+$('stopCam').onclick=()=>{
+  clearInterval(visionTimer);visionTimer=null;
+  if(cam)cam.getTracks().forEach(t=>t.stop());
+  cam=null;$('video').srcObject=null;
+  $('camStatus').textContent='Câmera parada.';
+};
+
+renderHistory();resize();
+</script>
+</body></html>
